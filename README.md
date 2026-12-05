@@ -1,6 +1,7 @@
 # 土豆 Tudou
 
-一台放在女儿书桌上的 AI 机器人。Espressif ESP32-S3 + 小智（xiaozhi）固件 + 自建服务端 + DeepSeek。
+一台放在女儿书桌上的 AI 机器人。Espressif ESP32-S3 + 小智（xiaozhi）固件 + DeepSeek。
+服务形态可选：**A 零维护**（连 xiaozhi.me）／**B 自建服务端**，见 [PLAN.md](PLAN.md) D2。
 
 - 中文名：**土豆** ｜ 英文名：**Tudou**
 - 唤醒词：**「土豆」**（拼音 `tu dou`，ESP32-S3 MultiNet 自定义）+ 按键唤醒兜底；M1 先用预设「你好小智」验证链路，M2 再换
@@ -11,10 +12,12 @@
 
 | # | 需求 | 本项目的实现手段 | 状态 |
 |---|---|---|---|
-| 1 | 外壳自己 3D 打印 | OpenSCAD 参数化建模 + 打印（或用女儿在 Tinkercad 画的壳体） | 待启动 |
-| 2 | 联网使用 DeepSeek 等模型 | ESP32-S3 自带 Wi-Fi → 自建服务端 → DeepSeek OpenAI 兼容接口 | 待启动 |
-| 3 | 语音识别 + 语音合成 | 设备端 ESP-SR 离线唤醒；服务端 FunASR/Sherpa 识别 + EdgeTTS 合成 | 待启动 |
+| 1 | 外壳自己 3D 打印 | OpenSCAD 参数化建模 → 外送代打（无打印机，见 06-case） | 规范已定，待 M3 |
+| 2 | 联网使用 DeepSeek 等模型 | ESP32-S3 Wi-Fi → **A: xiaozhi.me 官方云** / B: 自建服务端 → DeepSeek | 固件已就绪 |
+| 3 | 语音识别 + 语音合成 | 设备端 ESP-SR 离线唤醒；云端 ASR + TTS（A 档用官方，B 档可换 DeepSeek 接口） | 固件已就绪 |
 | 4 | 直接供电不用电池 | USB-C 5V 常供 + 物理静音开关 | 待启动 |
+
+> 服务形态默认 **A 档（零维护，连 xiaozhi.me）**，半小时可用；自建是可选升级项。理由见 [docs/08-adr-server-or-direct.md](docs/08-adr-server-or-direct.md) 第 9 节。
 
 ## 现在在哪一步
 
