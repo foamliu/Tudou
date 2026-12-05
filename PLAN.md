@@ -9,7 +9,7 @@
 
 不问"做完了吗"，只问这 6 条是否同时成立：
 
-1. **能对话**：站在书桌前说"土豆土豆"，1.5 秒内听到应答，能连续追问 3 轮不卡断。
+1. **能对话**：站在书桌前说"土豆土豆"，**2 秒内**听到应答（若 ASR 走 DeepSeek 非流式），能连续追问 3 轮不卡断。若超过 2 秒，把 ASR 换成本地 FunASR 流式再测。
 2. **能打断**：它说话时按一下按键就能打断。
 3. **不依赖别人**：设备连的是**我家的服务端**；把 xiaozhi.me 从网络上抹掉，它照样工作。
 4. **数据不出门**：对话内容只经过自建服务端和 DeepSeek 接口，不经第三方机器人云平台；聊天记录可查、可一键清除。
@@ -34,12 +34,12 @@
                 │ Wi-Fi / WebSocket (Opus 流)
 ┌───────────────▼──── 服务端（常开机器）───────┐
 │ xinnan-tech/xiaozhi-esp32-server (Python)    │
-│  VAD → ASR → LLM → TTS 全流式               │
-│  ├─ VAD  SileroVAD（本地，免费）              │
-│  ├─ ASR  FunASR / SherpaASR（本地，免费）     │
-│  ├─ LLM  DeepSeek（OpenAI 兼容）              │
-│  ├─ TTS  EdgeTTS（免费）/ 火山·CosyVoice      │
-│  └─ 人格  prompts/tudou.md                    │
+│  ├─ VAD  SileroVAD（本地，免费）             │
+│  ├─ ASR  DeepSeek /v1/tools/asr（非流式）    │
+│  ├─ ASR  ↳ 回退 FunASR 本地（流式，免费）    │
+│  ├─ LLM  DeepSeek deepseek-flash（流式）     │
+│  ├─ TTS  DeepSeek /v1/tools/tts（WS 流式）   │
+│  └─ 人格  prompts/tudou.md                   │
 └───────────────┬────────────────────────────┘
                 │ HTTPS
         ┌───────▼────────┐
@@ -52,10 +52,13 @@
 | 环节 | 目标 | 说明 |
 |---|---|---|
 | VAD 判定说话结束 | 300–500 ms | 调 `vad` 静音阈值，太短会抢话 |
-| ASR | 200–400 ms | 本地 FunASR 流式 |
-| LLM 首 token | 300–700 ms | DeepSeek 非思考模式 |
-| TTS 首包 | 200–400 ms | EdgeTTS 流式 |
-| **合计** | **< 1.5 s** | 超过 2 s 女儿就不爱用了 |
+| ASR | **500–900 ms** | DeepSeek ASR 是**整包文件式**，必须等说完+封装+上传 |
+| LLM 首 token | 300–700 ms | DeepSeek 非思考模式（`deepseek-flash`） |
+| TTS 首包 | 200–400 ms | DeepSeek TTS 走 WebSocket 流式 |
+| **合计** | **约 1.8–2.4 s** | 非流式 ASR 是主要拖累项；> 2 s 女儿就不爱用了 |
+
+> **取舍说明**：选 DeepSeek ASR 换来"零部署 + 费用极低 + 密钥只在一个地方"，代价是延迟比本地 FunASR 流式高约 0.5s。
+> M0 两个都测一遍，按实测决定用哪个——**数据说话，不猜**。
 
 ---
 
@@ -67,9 +70,9 @@
 | 板型变体 | `bread-compact-wifi`（面包板方案） | 引脚自由度最高，最适合塞进自制外壳 | 需固件 ≥ v0.3.0 接线表 |
 | 固件 | `78/xiaozhi-esp32` **v2.5.2** | 34k star，171 个 release 变体，MIT | **必须 ESP-IDF ≥ 6.0.1，5.x 不支持** |
 | 服务端 | `xinnan-tech/xiaozhi-esp32-server` | 11.5k star，MIT，支持 DeepSeek/EdgeTTS/SileroVAD | 未通过安全测评，禁止裸奔公网 |
-| ASR | FunASR（本地） | 免费、中文强、可流式 | 备选：火山/阿里云（更准，按量付费） |
-| TTS | EdgeTTS（免费）→ 后期 CosyVoice 克隆音色 | 零成本起步 | 音色是"土豆"人格的一半，值得后期投入 |
-| LLM | DeepSeek（`deepseek-chat`） | 便宜、中文好、OpenAI 兼容 | 本机已有 Ollama，可做断网兜底 |
+| ASR | **DeepSeek `/v1/tools/asr`**（0.39 元/小时，限时 5 折） | 官方接口免部署，少一跳 | **注意：仅支持完整音频文件，非流式**，会拖高延迟。若延迟不可接受，回退 FunASR 本地（免费、流式、占 CPU） |
+| TTS | **DeepSeek `/v1/tools/tts`**（1.5 元/万字符，WS 流式） | 与 LLM/ASR 同源；费用约 ¥4.5/月 | 备选 EdgeTTS（免费）；后期 CosyVoice 克隆音色——音色是"土豆"人格的一半 |
+| LLM | DeepSeek `deepseek-flash` | 便宜、中文好、OpenAI 兼容 | 本机已有 Ollama，可做断网兜底 |
 | 外壳 | **OpenSCAD 参数化源码** | 纯文本、可版本管理、参数一处改全局改、便于按板子尺寸迭代 | 女儿用 Tinkercad 做造型件（脸/耳朵/帽子），我做结构件 |
 
 **为什么不用现成 3D 模型**：MakerWorld/创想云上的小智外壳绝大多数是 ESP32-**C3** 或带电池仓的版本，尺寸和 N16R8 面包板方案对不上；而且"自己打印"这件事的价值在于外形是我们自己定的。现成模型当参考，不当依赖。
@@ -107,9 +110,10 @@
       - 或者更省事：fork `78/xiaozhi-esp32`，用仓库自带 GitHub Actions 云端编译，本地不装工具链（见 `docs/03-firmware.md`）
 - [ ] 安装 OpenSCAD
 - [ ] `conda create -n tudou python=3.10` 并克隆 `xiaozhi-esp32-server`
-- [ ] 拿 DeepSeek API Key，填入服务端配置，`config.yaml` 里 LLM 指向 DeepSeek
-- [ ] ASR 用 FunASR 本地、TTS 用 EdgeTTS 本地，各跑一次连通性验证
-- [ ] 用仓库自带 `performance_tester.py` 测 ASR/LLM/TTS 各自耗时，记录基线到 `docs/04-server.md`
+- [ ] 拿 DeepSeek API Key（**一个 Key 同时管 LLM / ASR / TTS**），填入服务端配置
+- [ ] **配 A**：ASR/TTS/LLM 全部走 DeepSeek 官方接口，跑通一次
+- [ ] **配 B**：ASR 换 FunASR 本地、TTS 换 EdgeTTS，跑通一次
+- [ ] 用仓库自带 `performance_tester.py` 测**两套**的 ASR/LLM/TTS 耗时，按"端到端延迟"选一套，结论写进 `docs/04-server.md`
 - [ ] **验收**：用 `main/digital-human/index.html` 音频测试页，输入文字 → 听到"土豆"的声音；或直接对服务端说一段话（网页录音）拿到语音回答
 - [ ] 产出：`docs/04-server.md` 可复现的部署步骤 + 实测延迟表
 
@@ -240,3 +244,5 @@
 |---|---|---|
 | 2026-12-05 | 初版 | — |
 | 2026-12-05 | D1 定案：无打印机，外壳外送代打。M3 改为"试装件验孔位 → 打正件"两轮，装配改自攻螺钉，新增 `docs/06-case.md` | 没有打印机；不能试错式迭代，试装件把返工成本从 ¥60 压到 ¥8 |
+
+| 2026-12-05 | 新增 `docs/08-adr-server-or-direct.md`；ASR/TTS 改为 DeepSeek 官方接口（ASR 0.39 元/小时、TTS 1.5 元/万字符）；延迟目标由 1.5s 调整为 ~2s | 核查发现 DeepSeek 于 2026-11-13 开放 ASR/TTS 独立接口，原"只能文本"的假设过时；但 ASR 非流式会拖高延迟，故 M0 同时测 FunASR 流式方案 |

@@ -30,11 +30,12 @@ Tudou/
 │   ├── README.md          文档索引与完成状态
 │   ├── 01-bom.md      ✅  物料清单（下单用）
 │   ├── 02-wiring.md   ✅  接线表（对着插线用）
-│   ├── 07-safety.md   ✅  隐私、内容边界、依赖风险
 │   ├── 03-firmware.md ⏳  固件编译与烧录        → M0 产出
 │   ├── 04-server.md   ⏳  自建服务端部署        → M0 产出
 │   ├── 05-persona.md  ⏳  「土豆」人格提示词     → M2 产出
-│   └── 06-case.md     ✅  外壳规范与外送打印（尺寸 ⏳ 待实测）
+│   ├── 06-case.md     ✅  外壳规范与外送打印（尺寸 ⏳ 待实测）
+│   ├── 07-safety.md   ✅  隐私、内容边界、依赖风险
+│   └── 08-adr-server-or-direct.md ✅ ADR：为何必须有个服务端
 ├── firmware/              [M0] 固件配置、自定义板型、编译脚本
 ├── server/                [M0] 服务端配置模板、人格、启动脚本
 ├── case/                  [M3] OpenSCAD 源码与导出的 STL/3MF
