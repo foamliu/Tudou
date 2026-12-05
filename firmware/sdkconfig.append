@@ -1,0 +1,18 @@
+# 追加到上游 sdkconfig.defaults 的编译选项
+# 云端编译时由 .github/workflows/build-firmware.yml 执行：
+#   cat firmware/sdkconfig.append >> upstream/sdkconfig.defaults
+#
+# 规则：每加一行，都必须能说清"不加会怎样"。说不清就别加。
+
+# ── M1 阶段：保持为空 ────────────────────────────────────────
+# 板型 bread-compact-wifi 已自带 CONFIG_OLED_SSD1306_128X32=y（见上游 config.json），
+# 先用默认 WakeNet 唤醒词「你好小智」跑通链路。这一阶段不改任何选项。
+
+
+# ── M2 阶段：自定义唤醒词「tu dou」（MultiNet）───────────────
+# ⚠️ 启用前必须同时：① 用 xiaozhi-assets-generator 生成含 mn7_cn/tu dou 的 assets.bin
+#                    ② 把 assets.bin 烧到 assets 分区
+# 只改编译选项不换 assets.bin → 设备唤不醒（模型与配置必须成对）
+#
+# CONFIG_USE_CUSTOM_WAKE_WORD=y
+# CONFIG_SR_MN_CN_MULTINET7_QUANT=y

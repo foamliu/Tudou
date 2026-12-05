@@ -1,0 +1,103 @@
+name: Build Firmware (Tudou)
+
+# 云端编译小智固件：本机不需要装 ESP-IDF（Windows 上那套工具链约 8-10GB 且驱动问题多）。
+# 产物：merged-binary.bin（可直接用乐鑫 Flash Download Tool 烧到 0x0）
+
+on:
+  workflow_dispatch:
+    inputs:
+      board:
+        description: 'board 目录名（main/boards/ 下）'
+        required: true
+        default: 'bread-compact-wifi'
+      variant:
+        description: '变体名（决定 OLED 尺寸等 sdkconfig_append）'
+        required: true
+        default: 'bread-compact-wifi'
+        type: choice
+        options:
+          - bread-compact-wifi          # OLED SSD1306 128x32（本项目选用）
+          - bread-compact-wifi-128x64   # OLED SSD1306 128x64
+      xiaozhi_ref:
+        description: '小智仓库 git ref（tag 或分支）'
+        required: true
+        default: 'v2.5.2'
+  push:
+    paths:
+      - 'firmware/**'
+      - '.github/workflows/build-firmware.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: build ${{ inputs.variant || 'bread-compact-wifi' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    container:
+      # 与小智官方 CI 相同的镜像，避免 SDK 版本漂移
+      image: espressif/idf:release-v6.1
+
+    steps:
+      - name: Checkout Tudou
+        uses: actions/checkout@v4
+
+      - name: Clone xiaozhi-esp32
+        shell: bash
+        env:
+          REF: ${{ inputs.xiaozhi_ref || 'v2.5.2' }}
+        run: |
+          set -euo pipefail
+          git config --global --add safe.directory '*'
+          if ! git clone --depth 1 --branch "$REF" \
+              https://github.com/78/xiaozhi-esp32.git upstream; then
+            echo "::warning::ref $REF 克隆失败，回退到 main"
+            rm -rf upstream
+            git clone --depth 1 --branch main \
+              https://github.com/78/xiaozhi-esp32.git upstream
+          fi
+          cd upstream
+          git submodule update --init --recursive || true
+          echo "upstream version: $(grep -o 'set(PROJECT_VER"[^"]*' CMakeLists.txt || echo unknown)"
+
+      - name: Apply Tudou overrides
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f firmware/sdkconfig.append ]; then
+            echo "--- 追加 sdkconfig ---"
+            cat firmware/sdkconfig.append
+            cat firmware/sdkconfig.append >> upstream/sdkconfig.defaults
+          else
+            echo "无 firmware/sdkconfig.append，使用板型默认配置"
+          fi
+
+      - name: Build
+        shell: bash
+        env:
+          BOARD: ${{ inputs.board || 'bread-compact-wifi' }}
+          VARIANT: ${{ inputs.variant || 'bread-compact-wifi' }}
+        run: |
+          set -euo pipefail
+          source "$IDF_PATH/export.sh"
+          cd upstream
+          python scripts/build.py "$BOARD" --name "$VARIANT"
+
+      - name: Inspect artifacts
+        shell: bash
+        run: |
+          echo '--- build 目录 ---'
+          ls -la upstream/build/merged-binary.bin || true
+          echo '--- releases 目录 ---'
+          ls -la upstream/releases/ || true
+
+      - name: Upload firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: tudou-firmware-${{ inputs.variant || 'bread-compact-wifi' }}-${{ github.run_number }}
+          if-no-files-found: error
+          retention-days: 30
+          path: |
+            upstream/build/merged-binary.bin
+            upstream/releases/*.zip

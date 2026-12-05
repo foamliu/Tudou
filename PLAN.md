@@ -106,8 +106,8 @@
 
 目的：把最不确定的一段（服务端 + 模型 + 语音链路）在硬件到货前先验证掉。**这一阶段可以先下单，然后并行干活。**
 
-- [ ] 安装 ESP-IDF v6.1（`release/v6.1` 分支，勿用 v6.1 tag：C3 有 Wi-Fi 初始化 bug）
-      - 或者更省事：fork `78/xiaozhi-esp32`，用仓库自带 GitHub Actions 云端编译，本地不装工具链（见 `docs/03-firmware.md`）
+- [ ] 云端编译工作流已建：`.github/workflows/build-firmware.yml`（本地**不需要**装 ESP-IDF）
+- [ ] 触发一次编译（Actions → `Build Firmware (Tudou)` → Run workflow），确认能下到 `merged-binary.bin`
 - [ ] 安装 OpenSCAD
 - [ ] `conda create -n tudou python=3.10` 并克隆 `xiaozhi-esp32-server`
 - [ ] 拿 DeepSeek API Key（**一个 Key 同时管 LLM / ASR / TTS**），填入服务端配置
@@ -122,7 +122,7 @@
 - [ ] 收货清点（照 `docs/01-bom.md` 逐项打勾，先测 INMP441 有没有烧坏，多买一个备用）
 - [ ] 面包板接线（照 `docs/02-wiring.md`，Simplex 模式）
 - [ ] **上电前**：万用表测 GND–3V3 不短路，再插 USB
-- [ ] 编译并烧录固件（`BOARD_TYPE=bread-compact-wifi`，唤醒词改「土豆土豆」）
+- [ ] 云端编译并烧录固件（board=`bread-compact-wifi`，**先用预设唤醒词「你好小智」**，见 `docs/03-firmware.md`）
 - [ ] 手机配网（BluFi / AP 热点），设备绑定
 - [ ] **验收**：说"土豆土豆"→ 亮灯 → 回答"我在"；连续 3 轮对话不断线；按键能打断
 - [ ] 产出：`docs/03-firmware.md` + 一段 15 秒能发给孩子她妈的视频
@@ -135,6 +135,7 @@
 - [ ] 服务端固定 DeepSeek + EdgeTTS 音色（选一个偏"邻家女孩"而非"客服"的音色）
 - [ ] 写 `server/prompts/tudou.md` 人格提示词，注入服务端
 - [ ] 加内容边界（见 `docs/07-safety.md`）：不代写作业、不鼓励依赖、遇到情绪问题怎么回应
+- [ ] 换自定义唤醒词「tu dou」：xiaozhi-assets-generator 生成 `assets.bin`（`mn7_cn`）→ 写 `firmware/sdkconfig.append` → 云端重编译 → 烧 assets 分区（见 `docs/03-firmware.md` 第四节）
 - [ ] 加物理静音开关（麦克风 VDD 串拨动开关）
 - [ ] **验收**：把 xiaozhi.me 域名在路由器上屏蔽，设备照常对话；录音核对它没说奇怪的话
 - [ ] 产出：人格提示词 v1 + 安全清单
@@ -189,7 +190,7 @@
 | ESP-IDF v6.0.1 在 Windows 上编译报错/极慢 | 高 | 中 | 首选 fork + GitHub Actions 云端编译；本地编译只做验证 |
 | INMP441/MAX98357 买到未焊排针版本，或焊反 | 中 | 中 | 买焊接好的成品，麦克风多买 1 个备用（¥8） |
 | 服务端首版延迟 > 2s | 中 | 高 | 先测 `performance_tester.py` 定位瓶颈；ASR/TTS 至少一个走本地 |
-| 唤醒词「土豆土豆」误触发（家里会聊"土豆"） | 高 | 低 | 四音节已缓解；加"说完自动休眠 30s"；实在不行换「嘿土豆」 |
+| 自定义唤醒词「tu dou」识别率不如预设模型 | 中 | 中 | 以**按键唤醒（GPIO0）为主用**，语音唤醒当加分项；MultiNet 阈值 0–100 可调，先 30 |
 | 外送打印装不进（不能当场改） | 高 | 中 | 先打 ¥8 孔位试装件，过了才打正件；所有配合留 0.4mm；参数化建模，改一个数字重出 STL |
 | 代打店把支撑留在外观面 | 中 | 中 | 设计时降低悬空角、外观面朝上摆盘；下单说明里明确"外观面请勿朝下" |
 | 女儿新鲜感一周后消失 | 中 | 高 | M4 的"定时提醒"和"表情"是为留存设计的；让她参与定人格是最大杠杆 |
@@ -245,4 +246,4 @@
 | 2026-12-05 | 初版 | — |
 | 2026-12-05 | D1 定案：无打印机，外壳外送代打。M3 改为"试装件验孔位 → 打正件"两轮，装配改自攻螺钉，新增 `docs/06-case.md` | 没有打印机；不能试错式迭代，试装件把返工成本从 ¥60 压到 ¥8 |
 
-| 2026-12-05 | 新增 `docs/08-adr-server-or-direct.md`；ASR/TTS 改为 DeepSeek 官方接口（ASR 0.39 元/小时、TTS 1.5 元/万字符）；延迟目标由 1.5s 调整为 ~2s | 核查发现 DeepSeek 于 2026-11-13 开放 ASR/TTS 独立接口，原"只能文本"的假设过时；但 ASR 非流式会拖高延迟，故 M0 同时测 FunASR 流式方案 |
+| 2026-12-05 | 仓库指向 `foamliu/Tudou`；新增云端编译 workflow 与 `docs/03-firmware.md`；唤醒词方案改为「预设「你好小智」→ M2 用 MultiNet 自定义 `tu dou`」 | ① 本地无 ESP-IDF，云端编译可绕开 8–10GB 工具链；② 核查发现 WakeNet 唤醒词是预训练模型（正则 `^wn(9\|10)_…$`），不能任意填字符串，但 ESP32-S3+PSRAM 支持 MultiNet 自定义命令词，`tu dou` 可行；③ 引脚表已与官方 `config.h` 逐条核对，补上 GPIO47/48/18 |

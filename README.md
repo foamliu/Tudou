@@ -3,7 +3,7 @@
 一台放在女儿书桌上的 AI 机器人。Espressif ESP32-S3 + 小智（xiaozhi）固件 + 自建服务端 + DeepSeek。
 
 - 中文名：**土豆** ｜ 英文名：**Tudou**
-- 唤醒词：**土豆土豆**（四音节，识别率明显高于"土豆"二字）
+- 唤醒词：**「土豆」**（拼音 `tu dou`，ESP32-S3 MultiNet 自定义）+ 按键唤醒兜底；M1 先用预设「你好小智」验证链路，M2 再换
 - 外壳：自制 3D 打印（无打印机，外送代打），正面铭牌 `土豆 / Tudou`
 - 供电：USB-C 直供 5V，无电池
 
@@ -30,13 +30,14 @@ Tudou/
 │   ├── README.md          文档索引与完成状态
 │   ├── 01-bom.md      ✅  物料清单（下单用）
 │   ├── 02-wiring.md   ✅  接线表（对着插线用）
-│   ├── 03-firmware.md ⏳  固件编译与烧录        → M0 产出
+│   ├── 03-firmware.md ✅  云端编译、烧录、唤醒词三方案
 │   ├── 04-server.md   ⏳  自建服务端部署        → M0 产出
 │   ├── 05-persona.md  ⏳  「土豆」人格提示词     → M2 产出
 │   ├── 06-case.md     ✅  外壳规范与外送打印（尺寸 ⏳ 待实测）
 │   ├── 07-safety.md   ✅  隐私、内容边界、依赖风险
 │   └── 08-adr-server-or-direct.md ✅ ADR：为何必须有个服务端
-├── firmware/              [M0] 固件配置、自定义板型、编译脚本
+├── firmware/          ✅  sdkconfig.append（全注释，M1 不动配置）+ 说明
+├── .github/workflows/build-firmware.yml ✅ 云端编译固件
 ├── server/                [M0] 服务端配置模板、人格、启动脚本
 ├── case/                  [M3] OpenSCAD 源码与导出的 STL/3MF
 └── scripts/
