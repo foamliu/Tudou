@@ -1,0 +1,53 @@
+# 土豆 Tudou
+
+一台放在女儿书桌上的 AI 机器人。Espressif ESP32-S3 + 小智（xiaozhi）固件 + 自建服务端 + DeepSeek。
+
+- 中文名：**土豆** ｜ 英文名：**Tudou**
+- 唤醒词：**土豆土豆**（四音节，识别率明显高于"土豆"二字）
+- 外壳：自制 3D 打印，正面铭牌 `土豆 / Tudou`
+- 供电：USB-C 直供 5V，无电池
+
+## 目标
+
+| # | 需求 | 本项目的实现手段 | 状态 |
+|---|---|---|---|
+| 1 | 外壳自己 3D 打印 | OpenSCAD 参数化建模 + 打印（或用女儿在 Tinkercad 画的壳体） | 待启动 |
+| 2 | 联网使用 DeepSeek 等模型 | ESP32-S3 自带 Wi-Fi → 自建服务端 → DeepSeek OpenAI 兼容接口 | 待启动 |
+| 3 | 语音识别 + 语音合成 | 设备端 ESP-SR 离线唤醒；服务端 FunASR/Sherpa 识别 + EdgeTTS 合成 | 待启动 |
+| 4 | 直接供电不用电池 | USB-C 5V 常供 + 物理静音开关 | 待启动 |
+
+## 现在在哪一步
+
+见 [PLAN.md](PLAN.md)。当前进度：**M0 阶段（环境与服务端，无需硬件）**
+
+## 目录结构
+
+```
+Tudou/
+├── README.md              项目总览
+├── PLAN.md                主计划：里程碑、验收标准、风险、决策点
+├── docs/
+│   ├── README.md          文档索引与完成状态
+│   ├── 01-bom.md      ✅  物料清单（下单用）
+│   ├── 02-wiring.md   ✅  接线表（对着插线用）
+│   ├── 07-safety.md   ✅  隐私、内容边界、依赖风险
+│   ├── 03-firmware.md ⏳  固件编译与烧录        → M0 产出
+│   ├── 04-server.md   ⏳  自建服务端部署        → M0 产出
+│   ├── 05-persona.md  ⏳  「土豆」人格提示词     → M2 产出
+│   └── 06-case.md     ⏳  外壳设计与 3D 打印     → M3 产出
+├── firmware/              [M0] 固件配置、自定义板型、编译脚本
+├── server/                [M0] 服务端配置模板、人格、启动脚本
+├── case/                  [M3] OpenSCAD 源码与导出的 STL/3MF
+└── scripts/
+    └── check-env.ps1 ✅   环境自检（只读）
+```
+
+`✅` 现在就能用；`⏳` 要等对应里程碑实测后补全，不提前写猜测内容。
+
+## 关键外部项目
+
+| 项目 | 作用 | 许可证 |
+|---|---|---|
+| [78/xiaozhi-esp32](https://github.com/78/xiaozhi-esp32) | 设备端固件（v2.5.2，需 ESP-IDF ≥ 6.0.1） | MIT |
+| [xinnan-tech/xiaozhi-esp32-server](https://github.com/xinnan-tech/xiaozhi-esp32-server) | 后端服务（Python/Java/Vue） | MIT |
+| [xiaozhi.dev](https://xiaozhi.dev/docs/usage/hardware-guide/) | 硬件搭建与接线文档（社区中文站） | — |
